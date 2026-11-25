@@ -10,7 +10,7 @@
   <section class="panel controls">
     <div class="field"><label for="scanPath">Scanmap binnen /scan</label><div class="pathline"><span class="root">/scan/</span><input id="scanPath" placeholder="leeg = alles onder /scan" autocomplete="off"></div><small>Voorbeeld: video of photos. Laat leeg om alle gekoppelde mappen te scannen.</small></div>
     <div class="field"><label for="mode">Zoekmethode</label><select id="mode"><option value="different">Alleen verschillende extensies</option><option value="all">Alle dubbele namen (ook zelfde extensie)</option></select></div>
-    <button id="scanBtn" class="primary">Scan starten</button>
+    <div class="mainbuttons"><button id="scanBtn" class="primary">Scan starten</button><button id="trashViewBtn" class="secondary">Prullenbak</button></div>
   </section>
   <section id="status" class="status" aria-live="polite"></section>
   <section id="stats" class="stats hidden"></section>
