@@ -8,7 +8,10 @@ Webapp/container om bestanden te vinden met dezelfde bestandsnaam (extensie word
 - Modus: alleen verschillende extensies, of alle dubbele stems
 - Resultaten met locatie, extensie, bestandsgrootte en wijzigingsdatum
 - Filteren en CSV-export
-- Verwijderen vanuit de interface met bevestigingsdialoog (geen undo)
+- Meerdere bestanden selecteren (vinkjes, hele groep, shift-klik voor een reeks, "Selecteer zichtbare") en in één keer naar de prullenbak verplaatsen
+- Filteren op meerdere extensies tegelijk met klikbare chips, plus snelkeuzes "Video" (mkv, mp4, …) en "Ondertitels & metadata" (nfo, srt, …)
+- Prullenbak als vaste tab met teller: bulk terugzetten, bulk definitief verwijderen, filteren op extensie en prullenbak legen
+- Na verwijderen blijft de resultatenlijst staan (geen hele herscan nodig)
 - Symlinks worden overgeslagen
 - Docker image voor `linux/amd64` en `linux/arm64`
 
@@ -40,7 +43,7 @@ Deleting from the result list moves the file into a hidden `.duplicate-finder-tr
 Scanpad is relatief aan `/scan`. Leeg betekent alle toegankelijke folders binnen `/scan`. Traversal buiten de scanroot wordt geblokkeerd.
 
 ## Veilig verwijderen
-- Per bestand staat een knop **Naar prullenbak** met bevestiging.
+- Per bestand staat een knop **Naar prullenbak** met bevestiging; of selecteer er meerdere en gebruik de balk onderaan.
 - Restore is beschikbaar vanuit de Prullenbak-view en weigert een bestaand doelbestand te overschrijven.
 - Definitief verwijderen is alleen vanuit de prullenbak beschikbaar, met extra bevestiging.
 - De container krijgt read-write toegang tot gekoppelde mappen. De API beperkt paden tot `/scan` en verplaatst/verwijdert alleen gewone bestanden.
@@ -50,4 +53,5 @@ Scanpad is relatief aan `/scan`. Leeg betekent alle toegankelijke folders binnen
 - Een scan draait in het geheugen en is on-demand; er is geen database of scan-cache.
 - De app groepeert op filename stem (laatste extensie wordt verwijderd). Bijvoorbeeld `Movie.part1.mkv` wordt gegroepeerd onder `movie.part1`.
 - Symlinks worden niet gevolgd.
-- Er is geen delete/rename functie.
+- Er is geen rename-functie.
+- Bulkacties zijn beperkt tot 5000 bestanden per keer.
