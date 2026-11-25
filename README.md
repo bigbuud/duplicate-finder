@@ -31,14 +31,20 @@ Tags zoals `v1.0.0` publiceren ook een versie-tag. De workflow gebruikt GitHub A
 ### Compose
 De meegeleverde compose mount standaard `/volume1/video` en `/volume1/photo` read-write zodat verwijderen via de app werkt. Pas die paden aan indien ze anders heten. Let op: door read-write mounts kan de app bestanden verwijderen. De mount-paths in de container zijn `/scan/video` en `/scan/photo`. Laat het scanpad in de webapp leeg om alle mounts te scannen, of vul bijvoorbeeld `video/Films` in.
 
+## Trash / Prullenbak
+Deleting from the result list moves the file into a hidden `.duplicate-finder-trash` folder at the root of its mounted folder (same filesystem, so rename/move). Metadata is stored beside the trashed item. The app Trash view supports restoring files to their original path or permanently deleting them. Existing files at the original restore location prevent restore (no overwrite). Trash folders are excluded from scans.
+
+**Back up your NAS as usual.** Permanent deletion from the Trash view is irreversible.
+
 ## Scanpad
 Scanpad is relatief aan `/scan`. Leeg betekent alle toegankelijke folders binnen `/scan`. Traversal buiten de scanroot wordt geblokkeerd.
 
 ## Veilig verwijderen
-- Per bestand staat een knop Verwijderen.
-- Browserbevestiging vereist voor elke delete.
-- Verwijderen is definitief; geen prullenbak of herstelmogelijkheid.
-- De container krijgt read-write toegang tot de gekoppelde mappen, maar de API weigert paden buiten `/scan` en verwijdert alleen gewone bestanden.
+- Per bestand staat een knop **Naar prullenbak** met bevestiging.
+- Restore is beschikbaar vanuit de Prullenbak-view en weigert een bestaand doelbestand te overschrijven.
+- Definitief verwijderen is alleen vanuit de prullenbak beschikbaar, met extra bevestiging.
+- De container krijgt read-write toegang tot gekoppelde mappen. De API beperkt paden tot `/scan` en verplaatst/verwijdert alleen gewone bestanden.
+- Gebruik de webapp alleen op een vertrouwd netwerk; er is geen ingebouwde login.
 
 ## Bekende beperkingen
 - Een scan draait in het geheugen en is on-demand; er is geen database of scan-cache.
