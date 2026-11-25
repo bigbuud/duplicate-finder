@@ -1,0 +1,9 @@
+{
+  "name": "duplicate-finder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Find files sharing a filename stem but having different extensions.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.21.2" }
+}

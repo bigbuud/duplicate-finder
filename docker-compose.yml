@@ -1,0 +1,16 @@
+services:
+  duplicate-finder:
+    image: ghcr.io/bigbuud/duplicate-finder:latest
+    container_name: duplicate-finder
+    ports:
+      - "3523:3523"
+    volumes:
+      # Pas deze paden aan naar de folders die je wilt doorzoeken.
+      # Mount read-write: verwijderen vanuit de app is toegestaan.
+      - /volume1/video:/scan/video
+      - /volume1/photo:/scan/photo
+      # Extra scanmappen toevoegen volgens hetzelfde patroon:
+      # - /volume1/otherfolder:/scan/otherfolder
+    environment:
+      TZ: Europe/Brussels
+    restart: unless-stopped
