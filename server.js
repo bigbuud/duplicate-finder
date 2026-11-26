@@ -19,11 +19,15 @@ function explainError(e) {
   if (e && e.status) return e.message;                       // eigen, al leesbare fout
   const who = `${process.getuid()}:${process.getgid()}`;
   if (e?.code === "EACCES" || e?.code === "EPERM")
-    return `Geen schrijfrechten (EACCES). De container draait als gebruiker ${who}. Zet in docker-compose \`user: "UID:GID"\` op de eigenaar van je bestanden (op Synology bv. via DSM of \`ls -ln\`) en deploy opnieuw.`;
+    return `Geen schrijfrechten (${e.code}) bij ${e.syscall || "bewerking"}${e.path ? " " + readablePath(e.path) : ""}. De container draait als ${who}. Controleer eigenaar/ACL van dit pad.`;
   if (e?.code === "EROFS") return "De map is alleen-lezen gemount. Verwijder ':ro' bij het volume in docker-compose.";
   if (e?.code === "ENOENT") return "Bestand of map bestaat niet (meer).";
   if (e?.code === "ENOSPC") return "Geen vrije ruimte meer op het volume.";
   return e?.message || "Er ging iets mis.";
+}
+function describe(p) {
+  try { const st = fs.lstatSync(p); return `/${readablePath(p)} (eigenaar ${st.uid}:${st.gid}, rechten ${(st.mode & 0o7777).toString(8)})`; }
+  catch { return `/${readablePath(p)} (niet leesbaar)`; }
 }
 function dirProblem(dir) {
   try { fs.accessSync(dir, fs.constants.W_OK | fs.constants.X_OK); return null; }
@@ -137,7 +141,12 @@ function moveToTrash(relativeFile) {
   // Metadata eerst, dan verplaatsen: een mislukte move laat nooit een weesbestand achter.
   fs.writeFileSync(meta, JSON.stringify(record, null, 2), { flag: "wx" });
   try { moveFile(source, path.join(trashDir, storedName)); }
-  catch (e) { try { fs.unlinkSync(meta); } catch {} throw e; }
+  catch (e) {
+    try { fs.unlinkSync(meta); } catch {}
+    if (e.code === "EACCES" || e.code === "EPERM")
+      throw fail(`Verplaatsen geweigerd (${e.code}) ondanks schrijfrechten op de mappen. Waarschijnlijk blokkeert een Synology-ACL of sticky bit. Bestand: ${describe(source)}; map: ${describe(path.dirname(source))}; prullenbak: ${describe(trashDir)}; container draait als ${process.getuid()}:${process.getgid()}.`, 403);
+    throw e;
+  }
   return record;
 }
 function restoreFromTrash(id) {
