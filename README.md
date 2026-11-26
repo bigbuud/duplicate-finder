@@ -55,3 +55,17 @@ Scanpad is relatief aan `/scan`. Leeg betekent alle toegankelijke folders binnen
 - Symlinks worden niet gevolgd.
 - Er is geen rename-functie.
 - Bulkacties zijn beperkt tot 5000 bestanden per keer.
+
+
+## Problemen oplossen
+
+**`EACCES: permission denied, rename ...` bij naar de prullenbak verplaatsen**
+De container draait standaard als gebruiker `node` (uid 1000) en mag dan niet schrijven in je mediamappen.
+Zet in `docker-compose.yml` bij de service `user: "UID:GID"` van de eigenaar van je bestanden
+(controleer met `ls -ln /volume1/jouwmap` of in DSM; voorbeeld Synology: `user: "1026:100"`).
+Deploy daarna opnieuw met een verse pull van de image.
+
+- Bestaat `.duplicate-finder-trash` al met een andere eigenaar? Verwijder die map (als hij leeg is) of `chown` hem naar dezelfde UID:GID.
+- Staat het volume op `:ro`? Haal dat weg, anders kan er niets verplaatst worden.
+- Op Synology kunnen ook ACL's (DSM > Gedeelde map > Rechten) schrijven blokkeren: geef de gebruiker daar lees- en schrijfrechten.
+- Zie je de oude interface nog? Hard refresh (Ctrl+F5) en controleer rechtsonder het versienummer (v1.2.0 of hoger).

@@ -9,11 +9,29 @@ const SCAN_ROOT = path.resolve(process.env.SCAN_ROOT || "/scan");
 const TRASH_DIR_NAME = ".duplicate-finder-trash";
 const MAX_BATCH = 5000;
 const ID_RE = /^\d+-[a-f0-9]+$/;
+const VERSION = require("./package.json").version;
 
 app.use(express.json({ limit: "5mb" }));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public"), { setHeaders: res => res.setHeader("Cache-Control", "no-cache") }));
 
 /* ---------- helpers ---------- */
+function explainError(e) {
+  if (e && e.status) return e.message;                       // eigen, al leesbare fout
+  const who = `${process.getuid()}:${process.getgid()}`;
+  if (e?.code === "EACCES" || e?.code === "EPERM")
+    return `Geen schrijfrechten (EACCES). De container draait als gebruiker ${who}. Zet in docker-compose \`user: "UID:GID"\` op de eigenaar van je bestanden (op Synology bv. via DSM of \`ls -ln\`) en deploy opnieuw.`;
+  if (e?.code === "EROFS") return "De map is alleen-lezen gemount. Verwijder ':ro' bij het volume in docker-compose.";
+  if (e?.code === "ENOENT") return "Bestand of map bestaat niet (meer).";
+  if (e?.code === "ENOSPC") return "Geen vrije ruimte meer op het volume.";
+  return e?.message || "Er ging iets mis.";
+}
+function moveFile(src, dest) {
+  try { fs.renameSync(src, dest); }
+  catch (e) {
+    if (e.code !== "EXDEV") throw e;                          // ander volume: kopiëren + wissen
+    fs.copyFileSync(src, dest, fs.constants.COPYFILE_EXCL); fs.unlinkSync(src);
+  }
+}
 function fail(message, status = 400) { return Object.assign(new Error(message), { status }); }
 function safeResolve(relativePath = "") {
   const clean = String(relativePath).replace(/\\/g, "/").replace(/^\/+/, "");
@@ -105,7 +123,7 @@ function moveToTrash(relativeFile) {
   };
   // Metadata eerst, dan verplaatsen: een mislukte move laat nooit een weesbestand achter.
   fs.writeFileSync(meta, JSON.stringify(record, null, 2), { flag: "wx" });
-  try { fs.renameSync(source, path.join(trashDir, storedName)); }
+  try { moveFile(source, path.join(trashDir, storedName)); }
   catch (e) { try { fs.unlinkSync(meta); } catch {} throw e; }
   return record;
 }
@@ -116,7 +134,7 @@ function restoreFromTrash(id) {
   if (!fs.existsSync(src)) throw fail("Het bestand in de prullenbak is niet gevonden.", 404);
   if (fs.existsSync(dest)) throw fail("Er bestaat al een bestand op de oorspronkelijke locatie. Verplaats of hernoem dat eerst.", 409);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.renameSync(src, dest);
+  moveFile(src, dest);
   fs.unlinkSync(meta);
   return record;
 }
@@ -134,15 +152,25 @@ function runBatch(items, keyName, fn) {
   if (items.length > MAX_BATCH) throw fail(`Maximaal ${MAX_BATCH} items per keer.`);
   const results = [...new Set(items)].map(item => {
     try { return { [keyName]: item, ok: true, ...fn(item) }; }
-    catch (e) { return { [keyName]: item, ok: false, error: e.message || "Mislukt." }; }
+    catch (e) { return { [keyName]: item, ok: false, error: explainError(e) }; }
   });
   const okCount = results.filter(r => r.ok).length;
   return { results, okCount, failCount: results.length - okCount };
 }
-const send = (res, fn) => { try { res.json(fn()); } catch (e) { res.status(e.status || 400).json({ error: e.message || "Er ging iets mis." }); } };
+const send = (res, fn) => { try { res.json(fn()); } catch (e) { res.status(e.status || 400).json({ error: explainError(e) }); } };
 
 /* ---------- routes ---------- */
-app.get("/api/info", (_req, res) => res.json({ scanRoot: "/scan", appVersion: "1.2.0", trash: true }));
+app.get("/api/info", (_req, res) => send(res, () => {
+  let mounts = [];
+  try {
+    mounts = mountDirs().map(m => {
+      let writable = true;
+      try { fs.accessSync(path.join(SCAN_ROOT, m.name), fs.constants.W_OK | fs.constants.X_OK); } catch { writable = false; }
+      return { name: m.name, writable };
+    });
+  } catch {}
+  return { scanRoot: "/scan", appVersion: VERSION, trash: true, uid: process.getuid(), gid: process.getgid(), mounts };
+}));
 
 app.post("/api/scan", (req, res) => send(res, () => {
   const subPath = req.body?.path ?? "";

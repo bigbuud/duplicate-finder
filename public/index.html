@@ -6,19 +6,41 @@
 </head>
 <body>
 <div class="shell">
-  <header><div class="brandmark">DF</div><div><h1>Duplicate Finder</h1><p>Bestanden met dezelfde naam, verschillende extensies opsporen</p></div><span class="readonly">ALLEEN LEZEN</span></header>
+  <header>
+    <div class="brandmark">DF</div>
+    <div><h1>Duplicate Finder</h1><p>Bestanden met dezelfde naam, verschillende extensies opsporen</p></div>
+    <span class="safe">PRULLENBAK-BEVEILIGD</span>
+  </header>
+
   <section class="panel controls">
     <div class="field"><label for="scanPath">Scanmap binnen /scan</label><div class="pathline"><span class="root">/scan/</span><input id="scanPath" placeholder="leeg = alles onder /scan" autocomplete="off"></div><small>Voorbeeld: video of photos. Laat leeg om alle gekoppelde mappen te scannen.</small></div>
     <div class="field"><label for="mode">Zoekmethode</label><select id="mode"><option value="different">Alleen verschillende extensies</option><option value="all">Alle dubbele namen (ook zelfde extensie)</option></select></div>
-    <div class="mainbuttons"><button id="scanBtn" class="primary">Scan starten</button><button id="trashViewBtn" class="secondary">Prullenbak</button></div>
+    <div class="mainbuttons"><button id="scanBtn" class="primary">Scan starten</button></div>
   </section>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="results">Resultaten</button>
+    <button class="tab" data-view="trash">Prullenbak <span id="trashCount" class="badge">0</span></button>
+  </nav>
+
   <section id="status" class="status" aria-live="polite"></section>
   <section id="stats" class="stats hidden"></section>
-  <section class="panel results hidden" id="resultsPanel">
-    <div class="resulthead"><div><h2>Resultaten</h2><p id="resultSub"></p></div><div class="resultactions"><input id="filter" placeholder="Filter bestandsnaam…"><button id="csvBtn" class="secondary">CSV export</button></div></div>
+
+  <section class="panel results hidden" id="panel">
+    <div class="resulthead">
+      <div><h2 id="panelTitle">Resultaten</h2><p id="resultSub"></p></div>
+      <div class="resultactions">
+        <input id="filter" placeholder="Filter bestandsnaam…">
+        <select id="sort" title="Sorteren"><option value="name">Sorteer: naam</option><option value="size">Sorteer: grootte</option><option value="count">Sorteer: aantal</option></select>
+        <button id="csvBtn" class="secondary">CSV export</button>
+      </div>
+    </div>
+    <div id="tools" class="tools"></div>
     <div id="groups"></div>
   </section>
-  <footer>Duplicate Finder · Scans zijn read-only. Er worden geen bestanden verplaatst, verwijderd of aangepast.</footer>
+
+  <footer>Duplicate Finder <span id="version"></span> · Verwijderde bestanden gaan eerst naar een verborgen prullenbak-map en kunnen worden teruggezet.</footer>
 </div>
+<div id="selbar" class="selbar hidden"></div>
 <script src="app.js"></script>
 </body></html>

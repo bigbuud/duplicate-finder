@@ -2,6 +2,9 @@ services:
   duplicate-finder:
     image: ghcr.io/bigbuud/duplicate-finder:latest
     container_name: duplicate-finder
+    # BELANGRIJK: draai als de eigenaar van je bestanden, anders mag de app niets
+    # verplaatsen ("EACCES: permission denied"). Controleer UID:GID via DSM of SSH: ls -ln /volume1/video
+    user: "1026:100"
     ports:
       - "3523:3523"
     volumes:
