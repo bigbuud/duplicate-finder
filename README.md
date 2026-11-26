@@ -10,6 +10,7 @@ Webapp/container om bestanden te vinden met dezelfde bestandsnaam (extensie word
 - Filteren en CSV-export
 - Meerdere bestanden selecteren (vinkjes, hele groep, shift-klik voor een reeks, "Selecteer zichtbare") en in één keer naar de prullenbak verplaatsen
 - Filteren op meerdere extensies tegelijk met klikbare chips, plus snelkeuzes "Video" (mkv, mp4, …) en "Ondertitels & metadata" (nfo, srt, …)
+- Kies bv. `.mp4` en `.mkv` en toon alleen groepen waar beide samen voorkomen (schakelaar "met alle gekozen extensies"); snelknoppen: kleinste/grootste per groep of alle bestanden van één extensie selecteren
 - Prullenbak als vaste tab met teller: bulk terugzetten, bulk definitief verwijderen, filteren op extensie en prullenbak legen
 - Na verwijderen blijft de resultatenlijst staan (geen hele herscan nodig)
 - Symlinks worden overgeslagen

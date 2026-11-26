@@ -25,6 +25,14 @@ function explainError(e) {
   if (e?.code === "ENOSPC") return "Geen vrije ruimte meer op het volume.";
   return e?.message || "Er ging iets mis.";
 }
+function dirProblem(dir) {
+  try { fs.accessSync(dir, fs.constants.W_OK | fs.constants.X_OK); return null; }
+  catch {
+    let owner = "";
+    try { const st = fs.statSync(dir); owner = `, eigenaar ${st.uid}:${st.gid}, rechten ${(st.mode & 0o777).toString(8)}`; } catch {}
+    return `Geen schrijfrechten in de map /${readablePath(dir) || ""} (container draait als ${process.getuid()}:${process.getgid()}${owner}). Geef die gebruiker Lezen+Schrijven op deze map (DSM: Eigenschappen > Machtiging, met "toepassen op submappen") of pas de eigenaar aan met chown.`;
+  }
+}
 function moveFile(src, dest) {
   try { fs.renameSync(src, dest); }
   catch (e) {
@@ -112,7 +120,12 @@ function moveToTrash(relativeFile) {
   try { lstat = fs.lstatSync(source); } catch { throw fail("Bestand bestaat niet meer.", 404); }
   if (!lstat.isFile() || lstat.isSymbolicLink()) throw fail("Alleen gewone bestanden kunnen naar de prullenbak.");
   const trashDir = trashFolderFor(relativeFile);
-  fs.mkdirSync(trashDir, { recursive: true });
+  const srcProblem = dirProblem(path.dirname(source));
+  if (srcProblem) throw fail(srcProblem, 403);
+  try { fs.mkdirSync(trashDir, { recursive: true }); }
+  catch (e) { if (e.code === "EACCES" || e.code === "EPERM") throw fail(dirProblem(path.dirname(trashDir)) || explainError(e), 403); throw e; }
+  const trashProblem = dirProblem(trashDir);
+  if (trashProblem) throw fail(trashProblem, 403);
   const token = `${Date.now()}-${crypto.randomBytes(5).toString("hex")}`;
   const storedName = `${token}--${path.basename(source)}`;
   const meta = path.join(trashDir, `${token}.json`);

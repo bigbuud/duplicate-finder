@@ -16,6 +16,7 @@ const state = {
   trash: null,                       // { items: [...], totalBytes }
   filters: { results: new Set(), trash: new Set() },
   query: { results: "", trash: "" },
+  requireAll: true,                  // resultaten: groepen moeten ALLE gekozen extensies bevatten
   selected: new Set(),
   sizes: new Map(),                  // id -> bytes, voor de selectiebalk
   visibleIds: [],
@@ -95,6 +96,7 @@ function visibleGroups() {
   const q = state.query.results.trim().toLocaleLowerCase(), exts = state.filters.results;
   const rows = [];
   for (const g of state.results.groups) {
+    if (state.requireAll && exts.size > 1 && ![...exts].every(x => g.extensions.includes(x))) continue;
     const nameHit = !q || g.name.toLocaleLowerCase().includes(q);
     const files = g.files.filter(f => (!exts.size || exts.has(f.ext)) && (nameHit || f.path.toLocaleLowerCase().includes(q)));
     if (files.length) rows.push({ g, files });
@@ -116,9 +118,13 @@ function toolsHtml(extCounts, selectLabel) {
   const chips = sorted.map(([ext, n]) => `<button class="chip${exts.has(ext) ? " on" : ""}" data-ext="${esc(ext)}">${esc(ext)} <small>${n}</small></button>`).join("");
   const presets = Object.entries(PRESETS).map(([k, p]) => `<button class="chip preset" data-preset="${k}">${esc(p.label)}</button>`).join("");
   const reset = exts.size ? `<button class="chip preset" data-preset="reset">Toon alles</button>` : "";
+  const isRes = state.view === "results";
+  const modeRow = isRes ? `<div class="toolrow"><span class="toollabel">Toon groepen</span><div class="seg"><button class="${state.requireAll ? "on" : ""}" data-mode="all">met alle gekozen extensies</button><button class="${state.requireAll ? "" : "on"}" data-mode="any">met één van de gekozen</button></div>${exts.size > 1 ? `<span class="muted">${state.requireAll ? "Alleen groepen waar " + [...exts].join(" én ") + " samen voorkomen" : "Alle groepen met minstens één van deze extensies"}</span>` : '<span class="muted">Kies 2 of meer extensies, bv. .mp4 en .mkv</span>'}</div>` : "";
+  const pick = isRes ? `<div class="toolrow"><span class="toollabel">Snel kiezen</span><button class="secondary small" data-tool="smallest">Kleinste per groep</button><button class="secondary small" data-tool="largest">Grootste per groep</button>${[...exts].map(x => `<button class="secondary small" data-tool="selectext" data-pickext="${esc(x)}">Alle ${esc(x)}</button>`).join("")}</div>` : "";
   const trashOnly = state.view === "trash" ? `<button class="danger-outline" data-tool="empty">Prullenbak legen</button>` : "";
-  return `<div class="toolrow"><span class="toollabel">Extensies</span>${chips || '<span class="muted">geen bestanden</span>'}</div>
-    <div class="toolrow"><span class="toollabel">Snel kiezen</span>${presets}${reset}<span class="spacer"></span>
+  return `<div class="toolrow"><span class="toollabel">Extensies</span>${chips || '<span class="muted">geen bestanden</span>'}</div>${modeRow}
+    <div class="toolrow"><span class="toollabel">Voorinstelling</span>${presets}${reset}</div>${pick}
+    <div class="toolrow"><span class="spacer"></span>
     <button class="secondary small" data-tool="selectvisible">${selectLabel}</button><button class="secondary small" data-tool="clear">Selectie wissen</button>${trashOnly}</div>`;
 }
 
@@ -261,9 +267,21 @@ el.tools.addEventListener("click", e => {
     state.filters[state.view] = key === "reset" ? new Set() : new Set(PRESETS[key].exts.filter(x => present.has(x)));
     render(); return;
   }
+  const mode = e.target.closest("[data-mode]");
+  if (mode) { state.requireAll = mode.dataset.mode === "all"; render(); return; }
   const tool = e.target.closest("[data-tool]");
   if (!tool) return;
-  if (tool.dataset.tool === "selectvisible") { state.visibleIds.forEach(id => state.selected.add(id)); syncSelection(); }
+  if (tool.dataset.tool === "smallest" || tool.dataset.tool === "largest") {
+    state.selected = new Set();
+    for (const { files } of visibleGroups()) {
+      if (files.length < 2) continue;
+      const pickFile = files.reduce((a, b) => (tool.dataset.tool === "smallest" ? b.size < a.size : b.size > a.size) ? b : a);
+      state.selected.add(pickFile.path);
+    }
+    syncSelection();
+  }
+  else if (tool.dataset.tool === "selectext") { state.selected = new Set(state.visibleIds.filter(id => extOfName(baseName(id)) === tool.dataset.pickext)); syncSelection(); }
+  else if (tool.dataset.tool === "selectvisible") { state.visibleIds.forEach(id => state.selected.add(id)); syncSelection(); }
   else if (tool.dataset.tool === "clear") { state.selected.clear(); syncSelection(); }
   else if (tool.dataset.tool === "empty") emptyTrash();
 });
